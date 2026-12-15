@@ -1,0 +1,59 @@
+name: Publicar la pàgina de prova
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  comprovar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: La versió de la meta i la del cos coincidixen
+        run: |
+          meta=$(grep -oP 'name="cartrack-version" content="\K[^"]+' index.html)
+          cos=$(grep -oP 'id="versio">\K[^<]+' index.html)
+          echo "meta=$meta cos=$cos"
+          test -n "$meta" && test "$meta" = "$cos"
+
+  publicar:
+    needs: comprovar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.desplegament.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: desplegament
+        uses: actions/deploy-pages@v4
+
+  verificar:
+    needs: publicar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: La URL pública servix la versió publicada
+        run: |
+          esperada=$(grep -oP 'id="versio">\K[^<]+' index.html)
+          url="https://alvaro-galera-cortell.github.io/cartrack-prova-desplegament/?v=${GITHUB_SHA}"
+          for intent in 1 2 3 4 5 6; do
+            servida=$(curl -fsS "$url" | grep -oP 'id="versio">\K[^<]+' || true)
+            echo "intent $intent: servida=$servida esperada=$esperada"
+            [ "$servida" = "$esperada" ] && exit 0
+            sleep 10
+          done
+          exit 1

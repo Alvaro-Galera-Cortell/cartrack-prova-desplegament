@@ -1,0 +1,4 @@
+:root { --text: #1b1b1b; --fons: #ffffff; --accent: #0b5cad; }
+body { margin: 0; font-family: system-ui, sans-serif; color: var(--text); background: var(--fons); }
+main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
+h1 { color: var(--accent); }
